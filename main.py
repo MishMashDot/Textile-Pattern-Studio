@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 from config import WIDTH, HEIGHT
 from project import Project
@@ -18,7 +18,7 @@ def settings():
 
 def setup():
     p.frame_rate(30)
-    p.window_title('Textile Pattern Studio v0.3.1')
+    p.window_title('Textile Pattern Studio v0.4.0')
 
 
 def draw():
@@ -44,11 +44,12 @@ def draw():
         p.rect(0,0,WIDTH,HEIGHT)
         p.fill(255)
         p.rect(270,250,560,190,8)
-        titles = {'clear':'Motiv wirklich löschen?', 'new':'Neues Projekt erstellen?', 'exit':'Programm beenden?'}
+        titles = {'clear':'Motiv wirklich löschen?', 'new':'Neues Projekt erstellen?', 'exit':'Programm beenden?', 'reset':'Alle Einstellungen zurücksetzen?'}
         messages = {'clear':'Das gezeichnete Motiv geht verloren.',
                     'new':'Ungespeicherte Änderungen gehen verloren.',
-                    'exit':'Es gibt ein ungespeichertes Projekt.'}
-        actions = {'clear':'Löschen', 'new':'Neues Projekt', 'exit':'Beenden'}
+                    'exit':'Es gibt ein ungespeichertes Projekt.',
+                    'reset':'Alle Mustereinstellungen werden zurückgesetzt.'}
+        actions = {'clear':'Löschen', 'new':'Neues Projekt', 'exit':'Beenden', 'reset':'Zurücksetzen'}
         label(titles[pending],300,290,23)
         label(messages[pending],300,322,16)
         if pending == 'exit':
@@ -76,13 +77,15 @@ def perform(action):
         project.closed = False
         project.dirty = True
         navigate('draw')
+    elif action == 'reset':
+        project.reset_pattern()
     elif action == 'exit':
         p.exit_sketch()
 
 
 def request(action):
     global pending
-    if project is not None and (project.dirty or (action=='clear' and project.points)):
+    if action == 'reset' or project is not None and (project.dirty or (action=='clear' and project.points)):
         pending = action
     else:
         perform(action)
@@ -128,8 +131,12 @@ def mouse_pressed():
             request('clear')
         elif action == 'pattern':
             navigate('pattern')
-    elif stage_pattern.click(project) == 'draw':
-        navigate('draw')
+    else:
+        action = stage_pattern.click(project)
+        if action == 'draw':
+            navigate('draw')
+        elif action == 'reset':
+            request('reset')
 
 
 def mouse_dragged():

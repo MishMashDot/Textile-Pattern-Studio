@@ -16,7 +16,7 @@ def settings():
 
 def setup():
     p.frame_rate(30)
-    p.window_title('Textile Pattern Studio v0.2.2')
+    p.window_title('Textile Pattern Studio v0.2.3')
 
 
 def draw():
@@ -42,13 +42,22 @@ def draw():
         p.rect(0,0,WIDTH,HEIGHT)
         p.fill(255)
         p.rect(270,250,560,190,8)
-        label('Motiv wirklich löschen?' if pending=='clear' else 'Änderungen wirklich verwerfen?',300,300,23)
+        titles = {'clear':'Motiv wirklich löschen?', 'new':'Neues Projekt erstellen?', 'exit':'Programm beenden?'}
+        messages = {'clear':'Das gezeichnete Motiv geht verloren.',
+                    'new':'Ungespeicherte Änderungen gehen verloren.',
+                    'exit':'Es gibt ein ungespeichertes Projekt.'}
+        actions = {'clear':'Löschen', 'new':'Neues Projekt', 'exit':'Beenden'}
+        label(titles[pending],300,290,23)
+        label(messages[pending],300,322,16)
+        if pending == 'exit':
+            label('Soll das Programm wirklich beendet werden?',300,344,16)
         button('Abbrechen',300,360,230)
-        button('Verwerfen',550,360,230)
+        button(actions[pending],550,360,230)
 
 
 def navigate(target):
     global stage
+    stage_pattern.release()
     stage = target
     if project is not None and target != 'home':
         project.last_stage = target
@@ -136,6 +145,9 @@ def mouse_released():
 
 
 def key_pressed():
+    if not pending and p.key == p.CODED and p.key_code == 114:
+        stage_pattern.toggle_debug()
+        return
     if project is not None and not pending:
         field.key(project)
 

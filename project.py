@@ -1,6 +1,10 @@
 class Project:
     def __init__(self):
         self.points = []
+        self.name = "Unbenanntes Projekt"
+        self.filled = True
+        self.scale = 100
+        self.zoom = 100
         self.closed = False
         self.spacing_x = 150
         self.spacing_y = 150
@@ -13,3 +17,9 @@ class Project:
         if len(p) < 3 or len(set(p)) != len(p):
             return False
         return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(p,p[1:]+p[:1]))) > 8
+
+    def change(self, attribute, value):
+        # Nur tatsächliche Änderungen markieren.
+        if getattr(self, attribute) != value:
+            setattr(self, attribute, value)
+            self.dirty = True

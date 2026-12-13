@@ -1,13 +1,15 @@
+from config import DEFAULT_SPACING, DEFAULT_SCALE, DEFAULT_ZOOM
+
 class Project:
     def __init__(self):
         self.points = []
         self.name = "Unbenanntes Projekt"
         self.filled = True
-        self.scale = 100
-        self.zoom = 100
+        self.scale = DEFAULT_SCALE
+        self.zoom = DEFAULT_ZOOM
         self.closed = False
-        self.spacing_x = 150
-        self.spacing_y = 150
+        self.spacing_x = DEFAULT_SPACING
+        self.spacing_y = DEFAULT_SPACING
         self.dirty = False
         self.last_stage = 'draw'
 
@@ -23,3 +25,10 @@ class Project:
         if getattr(self, attribute) != value:
             setattr(self, attribute, value)
             self.dirty = True
+
+    def reset_pattern(self):
+        # Nur Mustereinstellungen zurücksetzen, nicht das Motiv.
+        self.change("spacing_x", DEFAULT_SPACING)
+        self.change("spacing_y", DEFAULT_SPACING)
+        self.change("scale", DEFAULT_SCALE)
+        self.zoom = DEFAULT_ZOOM

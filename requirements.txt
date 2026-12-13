@@ -1,1 +1,3 @@
 py5
+numpy
+Pillow>=9.1

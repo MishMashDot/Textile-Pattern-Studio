@@ -16,7 +16,7 @@ def settings():
 
 def setup():
     p.frame_rate(30)
-    p.window_title('Textile Pattern Studio v0.2')
+    p.window_title('Textile Pattern Studio v0.2.2')
 
 
 def draw():

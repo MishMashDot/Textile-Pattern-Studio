@@ -1,20 +1,41 @@
-# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Textile Pattern Studio – Version 1.0.0
+#
+# KI-Kennzeichnung:
+# Der Quellcode wurde mithilfe von ChatGPT (OpenAI)
+# generiert, überarbeitet und kommentiert.
+#
+# Projektidee, Anforderungen, konzeptionelle und
+# gestalterische Entscheidungen sowie praktische
+# Validierung erfolgten durch die Projektleitung.
+#
+# Weitere Angaben zur KI-Nutzung: siehe README.md.
 import py5 as p
 
+# Rechteckiger Treffertest; rechte und untere Grenze sind ausgeschlossen.
 def inside(x,y,rect):
     a,b,w,h = rect
     return a <= x < a+w and b <= y < b+h
 
+# Einheitliche Textdarstellung für die verschiedenen Ansichten.
 def label(text,x,y,size=16):
     p.fill(35); p.text_size(size); p.text(text,x,y)
 
-def button(text,x,y,w=260,h=40,enabled=True):
+# Schaltfläche zeichnen; enabled steuert nur die Darstellung, nicht die Klicklogik.
+def button(text,x,y,w=260,h=40,enabled=True,tab_active=None):
     p.push_style()
     p.no_stroke()
-    p.fill(100,75,145) if enabled else p.fill(170)
+    # Registerkarten unterscheiden sich deutlich; normale Buttons bleiben unverändert.
+    if tab_active is None:
+        p.fill(100,75,145) if enabled else p.fill(170)
+    elif tab_active:
+        p.fill(100,75,145)
+    else:
+        p.fill(231,227,237)
     p.rect(x,y,w,h,6)
-    p.fill(255)
+    if tab_active is False:
+        p.fill(55,48,65)
+    else:
+        p.fill(255)
     p.text_size(15)
     # Text mittig ausrichten und bei schmalen Schaltflächen verkleinern.
     size = 15
@@ -25,6 +46,7 @@ def button(text,x,y,w=260,h=40,enabled=True):
     p.pop_style()
     return (x,y,w,h)
 
+# Treffertest mit der aktuellen Mausposition.
 def hit(rect):
     return inside(p.mouse_x,p.mouse_y,rect)
 
@@ -35,11 +57,13 @@ class TextField:
         self.text = ''
         self.fresh = False
 
+    # Aktuellen Projektwert als bearbeitbaren Text übernehmen.
     def start(self, project, attribute):
         self.attribute = attribute
         self.text = str(getattr(project, attribute))
         self.fresh = True
 
+    # Text validieren und erst beim Abschluss in das Projekt übernehmen.
     def commit(self, project):
         if self.attribute is None:
             return
@@ -54,6 +78,7 @@ class TextField:
                 pass  # Ungültige Eingabe: bisherigen Wert behalten.
         self.attribute = None
 
+    # Tastatureingabe behandeln; erste Eingabe ersetzt den bisherigen Wert.
     def key(self, project):
         if self.attribute is None:
             return
@@ -74,6 +99,7 @@ class TextField:
             if len(self.text) < (40 if self.attribute == 'name' else 4):
                 self.text += key
 
+    # Aktives Feld und noch nicht übernommene Eingabe sichtbar machen.
     def draw(self, project, attribute, rect):
         x, y, w, h = rect
         active = self.attribute == attribute
@@ -91,6 +117,7 @@ class TextField:
 field = TextField()
 
 
+# Wert linear auf die Position des Schiebereglers abbilden.
 def slider(rect, value, low, high):
     x, y, w, h = rect
     p.stroke(180)
@@ -104,6 +131,7 @@ def slider(rect, value, low, high):
     p.circle(pos, y+h/2, 16)
 
 
+# Umkehrung: Mausposition in einen begrenzten ganzzahligen Wert umrechnen.
 def slider_value(rect, low, high):
     x, _, w, _ = rect
     return round(low + (high-low)*max(0, min(1, (p.mouse_x-x)/(w-1))))

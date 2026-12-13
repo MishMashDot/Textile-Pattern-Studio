@@ -1,12 +1,23 @@
-# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Textile Pattern Studio – Version 1.0.0
+#
+# KI-Kennzeichnung:
+# Der Quellcode wurde mithilfe von ChatGPT (OpenAI)
+# generiert, überarbeitet und kommentiert.
+#
+# Projektidee, Anforderungen, konzeptionelle und
+# gestalterische Entscheidungen sowie praktische
+# Validierung erfolgten durch die Projektleitung.
+#
+# Weitere Angaben zur KI-Nutzung: siehe README.md.
 import py5 as p
 from config import CANVAS
 from ui import label,button,hit,inside
 
+# Index des gezogenen Punkts und ursprüngliche Position für eine mögliche Rücknahme.
 selected = None
 original = None
 
+# Lokale Motivkoordinaten um den Ursprung der Zeichenfläche verschieben und zeichnen.
 def draw(project):
     x,y,w,h = CANVAS
     p.fill(255)
@@ -39,6 +50,7 @@ def draw(project):
     button('Darstellung: ' + ('Gefüllt' if project.filled else 'Kontur'), 810, 390)
     label('Punkte ziehen' if project.closed else 'Punkte per Klick setzen',810,350)
 
+# Offene Form: Punkte ergänzen. Geschlossene Form: vorhandene Punkte im Trefferkreis auswählen.
 def click(project):
     global selected,original
     if hit((810,390,260,40)):
@@ -61,11 +73,13 @@ def click(project):
             project.points.append(point)
             project.dirty=True
 
+# Gezogenen Punkt innerhalb der Zeichenfläche halten.
 def drag(project):
     if selected is not None:
         x,y,w,h=CANVAS
         project.points[selected]=(max(0,min(w-1,p.mouse_x-x)),max(0,min(h-1,p.mouse_y-y)))
 
+# Ungültige Punktänderung rückgängig machen; nur echte Änderungen als ungespeichert markieren.
 def release(project):
     global selected,original
     if selected is not None:

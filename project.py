@@ -1,5 +1,14 @@
-# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Textile Pattern Studio – Version 1.0.0
+#
+# KI-Kennzeichnung:
+# Der Quellcode wurde mithilfe von ChatGPT (OpenAI)
+# generiert, überarbeitet und kommentiert.
+#
+# Projektidee, Anforderungen, konzeptionelle und
+# gestalterische Entscheidungen sowie praktische
+# Validierung erfolgten durch die Projektleitung.
+#
+# Weitere Angaben zur KI-Nutzung: siehe README.md.
 from config import DEFAULT_SPACING, DEFAULT_SCALE, DEFAULT_ZOOM
 
 # KI-generiert (ChatGPT): Farbparameter und Reset-Erweiterung v0.3.0.
@@ -13,7 +22,9 @@ GEOMETRY_DEFAULTS = {'rotation': 0, 'rotation_variation': False,
                      'rotation_direction': 'horizontal', 'offset': 0,
                      'offset_direction': 'horizontal'}
 
+# Das Projekt bündelt alle veränderlichen Daten einer Sitzung; es gibt keine Dateispeicherung.
 class Project:
+    # Standardwerte übernehmen und eine leere Punktliste anlegen.
     def __init__(self):
         for attribute, value in (COLOR_DEFAULTS | GEOMETRY_DEFAULTS).items():
             setattr(self, attribute, value)
@@ -28,6 +39,8 @@ class Project:
         self.dirty = False
         self.last_stage = 'draw'
 
+    # Die Schuhbändelformel liefert die doppelte orientierte Polygonfläche.
+        # Die Prüfung erkennt keine beliebigen Selbstüberschneidungen.
     def valid(self):
         # Flächeninhalt und unterschiedliche Punkte prüfen.
         p = self.points
@@ -49,6 +62,7 @@ class Project:
         self.change("scale", DEFAULT_SCALE)
         self.zoom = DEFAULT_ZOOM
 
+    # Globaler Reset kombiniert die drei Teilresets; Motiv und Name bleiben erhalten.
     def reset_pattern(self):
         self.reset_rapport()
         self.reset_colors()

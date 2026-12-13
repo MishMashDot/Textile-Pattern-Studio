@@ -1,5 +1,14 @@
-# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Textile Pattern Studio – Version 1.0.0
+#
+# KI-Kennzeichnung:
+# Der Quellcode wurde mithilfe von ChatGPT (OpenAI)
+# generiert, überarbeitet und kommentiert.
+#
+# Projektidee, Anforderungen, konzeptionelle und
+# gestalterische Entscheidungen sowie praktische
+# Validierung erfolgten durch die Projektleitung.
+#
+# Weitere Angaben zur KI-Nutzung: siehe README.md.
 import math
 from time import perf_counter
 from pathlib import Path
@@ -10,6 +19,7 @@ import py5 as p
 from config import CANVAS, MIN_SPACING, MAX_SPACING, MIN_ZOOM, MAX_ZOOM
 from ui import label, button, hit, slider, slider_value, field
 
+# Zwischenspeicher für Rapportkachel, gefilterte Raster und sichtbare Vorschau.
 preview = None
 preview_key = None
 tile_pixels = None
@@ -17,6 +27,7 @@ tile_key = None
 filtered_tiles = {}
 render_ms = 0.0
 tile_ms = 0.0
+# Temporäre Bedienzustände; sie gehören nicht zu den gespeicherten Projektdaten.
 active_slider = None
 active_handle = None
 show_handles = True
@@ -26,13 +37,16 @@ export_status = ""
 active_geometry = None
 color_target = "fill_color"
 active_channel = None
+# Zuordnung der Farbwahl zu Projektattributen und deutschen Beschriftungen.
 COLOR_TARGETS = [("fill_color", "Füllung"), ("stroke_color", "Kontur"),
                  ("background_color", "Hintergrund"), ("alternate_color", "Alternativfarbe")]
+# Gemeinsame Reglerdefinitionen für Darstellung und Eingabeverarbeitung.
 CONTROLS = [('spacing_x', 150, MIN_SPACING, MAX_SPACING),
             ('spacing_y', 255, MIN_SPACING, MAX_SPACING),
             ('scale', 365, 25, 200), ('zoom', 450, MIN_ZOOM, MAX_ZOOM)]
 
 
+# Trefferrechteck eines Rapportreglers aus seiner vertikalen Position ableiten.
 def track(y):
     return (820, y+12, 241, 24)
 
@@ -47,6 +61,7 @@ def motif_points(project):
 
 
 # KI-generiert (ChatGPT): Gemeinsame Periode und geometrische Transformation.
+# Das kgV kombiniert die Wiederholungsintervalle je Achse. Diagonale Regeln betreffen beide Achsen; Versatz benötigt eine gerade Anzahl auf der Gegenachse.
 def period_counts(project):
     nx, ny = 1, 1
     for enabled, interval, direction in (
@@ -66,6 +81,7 @@ def period_counts(project):
     return nx, ny
 
 
+# Modulo prüft, ob die Zeilen-, Spalten- oder Diagonalnummer zur Variationsregel passt.
 def matches(row, col, interval, direction):
     index = col if direction == 'horizontal' else row if direction == 'vertical' else row+col
     return index % interval == interval-1
@@ -78,6 +94,7 @@ def rotated(points, angle):
     return [(a*c-b*s, a*s+b*c) for a,b in points]
 
 
+# Nur bei geänderten Gestaltungsparametern eine neue periodische RGB-Kachel berechnen.
 def render_tile(project, key):
     global tile_pixels, tile_key, tile_ms
     if key == tile_key:
@@ -86,6 +103,7 @@ def render_tile(project, key):
     dx, dy = project.spacing_x, project.spacing_y
     nx, ny = period_counts(project)
     width, height = dx*nx, dy*ny
+    # Rastergrösse begrenzen, damit auch grosse gemeinsame Perioden handhabbar bleiben.
     resolution = min(2, 1600/max(width,height))
     image = Image.new('RGB', (max(1,round(width*resolution)), max(1,round(height*resolution))), project.background_color)
     painter = ImageDraw.Draw(image)
@@ -102,6 +120,7 @@ def render_tile(project, key):
     ox = dx*project.offset/100 if project.offset_direction == 'horizontal' else 0
     oy = dy*project.offset/100 if project.offset_direction == 'vertical' else 0
     line_width = max(1,round(stroke*min(rx,ry)))
+    # Motivmittelpunkte im Raster platzieren; auch über den Rand ragende Motive berücksichtigen.
     for row in range(math.ceil((-hy-oy)/dy), math.floor((height+hy)/dy)+1):
         for col in range(math.ceil((-hx-ox)/dx), math.floor((width+hx)/dx)+1):
             cx = col*dx + (row%2)*ox
@@ -115,6 +134,7 @@ def render_tile(project, key):
                 painter.polygon(points, fill=project.alternate_color if color else project.fill_color)
             if stroke > 0:
                 painter.line(points+[points[0]], fill=project.stroke_color, width=line_width)
+    # Neue Kachel ersetzt den bisherigen Cache; alte Filterstufen sind nicht mehr gültig.
     tile_pixels = image
     tile_key = key
     filtered_tiles.clear()
@@ -158,6 +178,7 @@ def pattern_key(project):
            project.offset,project.offset_direction)
     
 
+# Nur bei geändertem Muster oder Zoom neu berechnen; sonst das vorhandene Bild zeichnen.
 def draw_preview(project):
     global preview, preview_key, render_ms
     x,y,w,h = CANVAS
@@ -179,6 +200,7 @@ def draw_preview(project):
 
 
 # KI-generiert (ChatGPT): PNG-Export direkt aus den Rasterdaten, ohne UI.
+# Kachelexport nutzt die vollständige Periode; Musterexport berechnet den aktuellen Ausschnitt ohne UI.
 def export_image(project, kind):
     tile = render_tile(project, pattern_key(project))
     if kind == "tile":
@@ -198,6 +220,7 @@ def export_png(project, kind):
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
+        # Für Windows ungeeignete Dateinamenzeichen ersetzen.
         name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", project.name).strip(" .") or "Muster"
         suffix = "_Rapportkachel" if kind == "tile" else "_Muster"
         path = filedialog.asksaveasfilename(parent=root, title="PNG exportieren", initialfile=name+suffix+".png", defaultextension=".png", filetypes=[("PNG-Bild", "*.png")], confirmoverwrite=True)
@@ -218,6 +241,7 @@ def export_png(project, kind):
             except Exception:
                 pass
         return "Export fehlgeschlagen: " + str(error)
+    # Das temporäre Tk-Fenster auch bei Abbruch oder Fehler zuverlässig schliessen.
     finally:
         if root is not None:
             try:
@@ -231,11 +255,13 @@ def zoom_position(value):
     return (value-MIN_ZOOM)/(100-MIN_ZOOM)*50 if value<=100 else 50+(value-100)/300*50
 
 
+# Stückweise lineare Umrechnung: feinere Steuerung unterhalb von 100 Prozent.
 def zoom_value(rect):
     pos = slider_value(rect,0,100)
     return round(MIN_ZOOM+pos/50*(100-MIN_ZOOM)) if pos<=50 else round(100+(pos-50)/50*300)
 
 
+# Vorschau, Bedienhilfen und gemeinsame Schaltflächen zeichnen; danach das gewählte Register.
 def draw(project):
     draw_preview(project)
     if show_handles:
@@ -248,7 +274,7 @@ def draw(project):
     else:
         label("F3: Diagnose einblenden",480,707,12)
     for i, (value, name) in enumerate(PANELS):
-        button(name,810+i*88,70,86,30,enabled=panel == value)
+        button(name,810+i*88,70,86,30,tab_active=panel == value)
     button('Muster-PNG',220,690,125,36)
     button('Kachel-PNG',350,690,125,36)
     if export_status:
@@ -289,6 +315,7 @@ def handle_layout(project):
     return cx, cy, dx, dy
 
 
+# Bedienhilfen separat über das Raster zeichnen, damit sie nicht im Export erscheinen.
 def draw_handles(project):
     cx, cy, dx, dy = handle_layout(project)
     p.push_style()
@@ -311,6 +338,7 @@ def draw_handles(project):
     p.pop_style()
 
 
+# X, Y und XY steuern jeweils eine oder beide Abstandsrichtungen.
 def handle_positions(project):
     cx, cy, dx, dy = handle_layout(project)
     return [('x',cx+dx,cy,(53,109,166)),
@@ -318,11 +346,13 @@ def handle_positions(project):
             ('xy',cx+dx,cy+dy,(66,119,99))]
 
 
+# Diagnoseanzeige umschalten, ohne das Projekt zu verändern.
 def toggle_debug():
     global show_debug
     show_debug = not show_debug
 
 
+# Zoom ist nur eine Ansichtseinstellung; andere Änderungen markieren das Projekt als verändert.
 def update(project,attr,value):
     if attr == 'zoom':
         project.zoom = value
@@ -330,6 +360,7 @@ def update(project,attr,value):
         project.change(attr,value)
 
 
+# Gemeinsame Bedienelemente zuerst prüfen, dann Klicks an das aktive Register weitergeben.
 def click(project):
     global active_slider, active_handle, show_handles, panel, export_status
     for i,(value,name) in enumerate(PANELS):
@@ -351,6 +382,7 @@ def click(project):
     if show_handles:
         for axis, hx, hy, color in handle_positions(project):
             if math.hypot(p.mouse_x-hx, p.mouse_y-hy) <= 16:
+                # Ausgangsposition und Zoom merken, damit beim Ziehen kein Sprung entsteht.
                 active_handle = (axis,p.mouse_x,p.mouse_y,project.spacing_x,project.spacing_y,project.zoom/100)
                 return
     if panel == 'colors':
@@ -378,6 +410,7 @@ def click(project):
         return 'draw'
 
 
+# Je nach aktivem Ziehzustand den passenden Parameter aktualisieren.
 def drag(project):
     if active_geometry is not None:
         attr, rect, low, high = active_geometry
@@ -385,6 +418,7 @@ def drag(project):
     elif active_channel is not None:
         update_color(project, active_channel)
     elif active_handle is not None:
+        # Bildschirmbewegung durch den Zoom teilen, um den Abstand in Musterkoordinaten zu ändern.
         axis, mx, my, sx, sy, zoom = active_handle
         if "x" in axis:
             update(project,"spacing_x",max(MIN_SPACING,min(MAX_SPACING,round(sx+(p.mouse_x-mx)/zoom))))
@@ -396,6 +430,7 @@ def drag(project):
         update(project,attr,value)
 
 
+# Alle Ziehezustände beenden, auch beim Wechsel des Registers.
 def release():
     global active_slider, active_handle, active_channel, active_geometry
     active_geometry = None
@@ -430,12 +465,14 @@ def draw_colors(project):
         button(('> ' if project.direction == direction else '')+name,810,530+i*35,260,32)
 
 
+# Nur den gewählten RGB-Kanal ersetzen; die anderen Kanäle bleiben unverändert.
 def update_color(project, channel):
     rgb = list(getattr(project,color_target))
     rgb[channel] = slider_value((812,270+channel*40,256,22),0,255)
     project.change(color_target,tuple(rgb))
 
 
+# Farbziel, RGB-Regler, Konturdicke und Variationsregel bedienen.
 def click_colors(project):
     global color_target, active_channel, active_geometry
     for i,(attribute,name) in enumerate(COLOR_TARGETS):
@@ -465,12 +502,14 @@ def click_colors(project):
 
 
 # KI-generiert (ChatGPT): Bedienbereich für Ausrichtung und Versatz.
+# Register und Geometrieregler gemeinsam für Zeichnung und Trefferprüfung definieren.
 PANELS = [('rapport','Rapport'),('colors','Farben'),('geometry','Ausrichtung')]
 GEOMETRY_SLIDERS = [('rotation',(812,150,256,24),-180,180),
                     ('rotation_angle',(812,310,256,24),-180,180),
                     ('offset',(812,575,256,24),0,100)]
 
 
+# Globale Drehung, zusätzliche regelbasierte Drehung und Versatz anzeigen.
 def draw_geometry(project):
     label('Ausrichtung',810,125,22)
     label(f'Rotation: {project.rotation}°',810,145,15)
@@ -492,6 +531,7 @@ def draw_geometry(project):
         button(('> ' if project.offset_direction == direction else '')+name,810+i*132,604,128,32)
 
 
+# Geometrieparameter über Regler, Schnellauswahl und Schaltflächen ändern.
 def click_geometry(project):
     global active_geometry
     for attr,rect,low,high in GEOMETRY_SLIDERS:

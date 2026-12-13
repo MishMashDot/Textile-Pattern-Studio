@@ -1,0 +1,15 @@
+class Project:
+    def __init__(self):
+        self.points = []
+        self.closed = False
+        self.spacing_x = 150
+        self.spacing_y = 150
+        self.dirty = False
+        self.last_stage = 'draw'
+
+    def valid(self):
+        # Flächeninhalt und unterschiedliche Punkte prüfen.
+        p = self.points
+        if len(p) < 3 or len(set(p)) != len(p):
+            return False
+        return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(p,p[1:]+p[:1]))) > 8

@@ -1,0 +1,10 @@
+from ui import label, button, hit
+
+def draw(project):
+    label('Was willst du heute machen?',320,240,30)
+    button('Neues Projekt',400,290)
+    button('Aktuelles Projekt fortsetzen',400,345,enabled=project is not None)
+
+def click(project):
+    if hit((400,290,260,40)): return 'new'
+    if project is not None and hit((400,345,260,40)): return 'continue'

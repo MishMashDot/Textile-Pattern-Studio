@@ -1,0 +1,3 @@
+WIDTH, HEIGHT = 1100, 740
+CANVAS = (20, 70, 760, 610)
+STAGE_HOME, STAGE_DRAW, STAGE_PATTERN = 'home', 'draw', 'pattern'

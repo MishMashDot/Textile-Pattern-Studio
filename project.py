@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 from config import DEFAULT_SPACING, DEFAULT_SCALE, DEFAULT_ZOOM
 
 # KI-generiert (ChatGPT): Farbparameter und Reset-Erweiterung v0.3.0.
@@ -41,14 +41,21 @@ class Project:
             setattr(self, attribute, value)
             self.dirty = True
 
-    def reset_pattern(self):
-        # Nur Mustereinstellungen zurücksetzen, nicht das Motiv.
+    # KI-generiert (ChatGPT): Bereichsbezogene Reset-Funktionen v0.4.0.
+    def reset_rapport(self):
+        # Nur Abstände, Grösse und Ansicht zurücksetzen.
         self.change("spacing_x", DEFAULT_SPACING)
         self.change("spacing_y", DEFAULT_SPACING)
         self.change("scale", DEFAULT_SCALE)
         self.zoom = DEFAULT_ZOOM
 
+    def reset_pattern(self):
+        self.reset_rapport()
         self.reset_colors()
+        self.reset_geometry()
+
+    def reset_geometry(self):
+        # Drehung und Versatz unabhängig von den Farben zurücksetzen.
         for attribute, value in GEOMETRY_DEFAULTS.items():
             self.change(attribute, value)
 

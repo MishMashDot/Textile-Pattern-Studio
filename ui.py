@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.4.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 
 def inside(x,y,rect):
@@ -10,8 +10,19 @@ def label(text,x,y,size=16):
     p.fill(35); p.text_size(size); p.text(text,x,y)
 
 def button(text,x,y,w=260,h=40,enabled=True):
-    p.no_stroke(); p.fill(100,75,145) if enabled else p.fill(170)
-    p.rect(x,y,w,h,6); p.fill(255); p.text_size(15); p.text(text,x+12,y+25)
+    p.push_style()
+    p.no_stroke()
+    p.fill(100,75,145) if enabled else p.fill(170)
+    p.rect(x,y,w,h,6)
+    p.fill(255)
+    p.text_size(15)
+    # Text mittig ausrichten und bei schmalen Schaltflächen verkleinern.
+    size = 15
+    while p.text_width(text) > w-8 and size > 9:
+        size -= 1
+        p.text_size(size)
+    p.text(text,x+(w-p.text_width(text))/2,y+h/2+(p.text_ascent()-p.text_descent())/2)
+    p.pop_style()
     return (x,y,w,h)
 
 def hit(rect):

@@ -1,7 +1,7 @@
-# Textile Pattern Studio v0.3.1
+# Textile Pattern Studio v0.4.0
 
 ## Start in PyCharm
-Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.3.0 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
+Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.3.1 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
 
 ## Bedienung
 - Projektname oben anklicken, tippen und mit Enter oder Klick ausserhalb bestätigen. Escape verwirft die Eingabe (sofern py5 Escape nicht selbst abfängt). Stern bedeutet ungespeicherte Änderungen.
@@ -13,7 +13,7 @@ Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 
 - Beenden über die interne Schaltfläche.
 
 ## Grenzen
-Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschneidungsprüfung. Fensterkreuz/Escape nicht gegen Datenverlust abgesichert. Bei allen Zoomstufen wird dieselbe Rapportkachel periodisch abgetastet. Sehr kleine Motive können rasterbedingt an Details verlieren; bei hoher Vergrösserung können Rasterkanten sichtbar werden. Version 0.3.0 wurde praktisch getestet; v0.3.1 benötigt einen neuen grafischen Test.
+Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschneidungsprüfung. Fensterkreuz/Escape nicht gegen Datenverlust abgesichert. Bei allen Zoomstufen wird dieselbe Rapportkachel periodisch abgetastet. Sehr kleine Motive können rasterbedingt an Details verlieren; bei hoher Vergrösserung können Rasterkanten sichtbar werden. Version 0.3.1 wurde praktisch getestet; v0.4.0 benötigt einen neuen grafischen Test.
 
 ## Neu in v0.2.1
 - Zoomregler: linke Hälfte 1–100 %, rechte Hälfte 100–400 %.
@@ -59,3 +59,10 @@ Syntax und unabhängige Raster-/Logiktests durchgeführt. Grafischer Start und t
 - Farben zurücksetzen: vier Farben, Konturdicke und Farbregel; Geometrie und Zoom bleiben erhalten. Muster zurücksetzen: zusätzlich Rotation 0, Drehregel aus, Zusatzwinkel 180, Intervall 2, Richtung horizontal, Versatz 0, Zeilenversatz. Motiv, Name und Füllmodus bleiben erhalten.
 - Gemeinsame Rapportperiode aus dem kleinsten gemeinsamen Vielfachen der aktiven Regeln und gegebenenfalls der Versatzperiode 2. Die Kachel bleibt auf 1600 Pixel pro Achse begrenzt. Bei grossen kombinierten Perioden (z.B. 7 und 8 diagonal) kann die Darstellung deutlich gröber werden. Die Regel bleibt mathematisch periodisch. Die Anfasspunkte steuern weiterhin die Grundabstände, nicht die verschobenen Zentren.
 - Keine zusätzlichen Bibliotheken. Neue Codeblöcke mit KI-Kennzeichnung und deutschen Kommentaren.
+
+## Neu in v0.4.0
+- Die drei Register Rapport, Farben und Ausrichtung haben einheitliche Überschriften und Reset-Schaltflächen. Die Konturdicke erscheint nur bei ausgewählter Kontur.
+- Rapport zurücksetzen: Abstände, Motivgrösse und Zoom. Farben zurücksetzen: RGB-Farben, Konturdicke und Farbregel. Ausrichtung zurücksetzen: Drehung, Drehregel und Versatz. Alles zurücksetzen: alle drei Bereiche nach Bestätigung. Name, Motivpunkte und Füllmodus bleiben erhalten. Der separate Zoomreset entfällt.
+- Muster-PNG exportiert die sichtbare Musterfläche (760 × 610 Pixel), Kachel-PNG die vollständige periodische Rasterkachel unabhängig vom Zoom (maximal 1600 Pixel pro Achse). Beide enthalten keine Bedienhilfen.
+- Dateidialog mit Projektname und passendem Namenszusatz. PNG-Export ist keine Projektspeicherung; der Änderungsstatus bleibt unverändert. Tkinter gehört zur Python-Standardbibliothek, muss aber in der Python-Installation verfügbar sein.
+- Die früheren Versionsabschnitte dokumentieren den historischen Entwicklungsstand, nicht die aktuelle Bedienung.

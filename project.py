@@ -1,7 +1,16 @@
+# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
+# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 from config import DEFAULT_SPACING, DEFAULT_SCALE, DEFAULT_ZOOM
+
+# KI-generiert (ChatGPT): Farbparameter und Reset-Erweiterung v0.3.0.
+COLOR_DEFAULTS = {'fill_color': (190,175,220), 'stroke_color': (85,60,130),
+                  'background_color': (255,255,255), 'alternate_color': (105,155,125),
+                  'variation': False, 'interval': 3, 'direction': 'horizontal'}
 
 class Project:
     def __init__(self):
+        for attribute, value in COLOR_DEFAULTS.items():
+            setattr(self, attribute, value)
         self.points = []
         self.name = "Unbenanntes Projekt"
         self.filled = True
@@ -32,3 +41,6 @@ class Project:
         self.change("spacing_y", DEFAULT_SPACING)
         self.change("scale", DEFAULT_SCALE)
         self.zoom = DEFAULT_ZOOM
+
+        for attribute, value in COLOR_DEFAULTS.items():
+            self.change(attribute, value)

@@ -1,3 +1,5 @@
+# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
+# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import math
 from time import perf_counter
 import numpy as np
@@ -17,6 +19,11 @@ active_slider = None
 active_handle = None
 show_handles = True
 show_debug = False
+color_panel = False
+color_target = "fill_color"
+active_channel = None
+COLOR_TARGETS = [("fill_color", "Füllung"), ("stroke_color", "Kontur"),
+                 ("background_color", "Hintergrund"), ("alternate_color", "Alternativfarbe")]
 CONTROLS = [('spacing_x', 150, MIN_SPACING, MAX_SPACING),
             ('spacing_y', 255, MIN_SPACING, MAX_SPACING),
             ('scale', 365, 25, 200), ('zoom', 450, MIN_ZOOM, MAX_ZOOM)]
@@ -42,19 +49,25 @@ def render_tile(project, key):
     start = perf_counter()
     dx, dy = project.spacing_x, project.spacing_y
     local = motif_points(project)
-    # Zweifache Auflösung für geglättete Kanten. Keine Java-Grafikpuffer.
-    resolution = 2
-    image = Image.new('RGB', (dx*resolution, dy*resolution), 'white')
+    # KI-generiert: periodische Farbkachel. Auflösung bei grossen Perioden
+    # begrenzen, damit auch Intervall 8 keinen riesigen Bildpuffer erzeugt.
+    nx = project.interval if project.variation and project.direction != 'vertical' else 1
+    ny = project.interval if project.variation and project.direction != 'horizontal' else 1
+    width, height = dx*nx, dy*ny
+    resolution = min(2, 1600/max(width,height))
+    image = Image.new('RGB', (max(1,round(width*resolution)), max(1,round(height*resolution))), project.background_color)
     painter = ImageDraw.Draw(image)
+    rx, ry = image.width/width, image.height/height
     hx = max(abs(a) for a,b in local)+1
     hy = max(abs(b) for a,b in local)+1
-    # Nur Nachbarn zeichnen, deren Begrenzungsbox die Kachel berührt.
-    for row in range(math.ceil(-hy/dy), math.floor((dy+hy)/dy)+1):
-        for col in range(math.ceil(-hx/dx), math.floor((dx+hx)/dx)+1):
-            points = [((a+col*dx)*resolution, (b+row*dy)*resolution) for a,b in local]
+    for row in range(math.ceil(-hy/dy), math.floor((height+hy)/dy)+1):
+        for col in range(math.ceil(-hx/dx), math.floor((width+hx)/dx)+1):
+            points = [((a+col*dx)*rx, (b+row*dy)*ry) for a,b in local]
+            index = col if project.direction == 'horizontal' else row if project.direction == 'vertical' else col+row
+            alternate = project.variation and index % project.interval == project.interval-1
             if project.filled:
-                painter.polygon(points, fill=(190,175,220))
-            painter.line(points+[points[0]], fill=(85,60,130), width=resolution)
+                painter.polygon(points, fill=project.alternate_color if alternate else project.fill_color)
+            painter.line(points+[points[0]], fill=project.stroke_color, width=max(1,round(min(rx,ry))))
     tile_pixels = image
     tile_key = key
     filtered_tiles.clear()
@@ -62,12 +75,12 @@ def render_tile(project, key):
     return image
 
 
-def resample_tile(tile, w, h, zoom):
+def resample_tile(tile, w, h, zoom, period=None):
     # Vorfilterung gegen Flimmern: bei kleinem Zoom kleinere Kachel verwenden.
     # Die exakte Rapportperiode bleibt unabhängig von der Rasterauflösung.
     tw, th = tile.size
-    dx, dy = tw/2, th/2
-    level = max(0, math.floor(math.log2(1/zoom)))
+    dx, dy = period if period is not None else (tw/2, th/2)
+    level = max(0, math.floor(math.log2(min(tw/dx,th/dy)/(2*zoom))))
     if level not in filtered_tiles:
         factor = 2**level
         size = (max(1, round(tw/factor)), max(1, round(th/factor)))
@@ -93,12 +106,16 @@ def draw_preview(project):
     x,y,w,h = CANVAS
     if not project.points:
         return
-    key = (tuple(project.points),project.spacing_x,project.spacing_y,project.scale,project.filled)
+    key = (tuple(project.points),project.spacing_x,project.spacing_y,project.scale,project.filled,
+           project.fill_color,project.stroke_color,project.background_color,
+           project.alternate_color,project.variation,project.interval,project.direction)
     full_key = (key,project.zoom)
     if full_key != preview_key:
         start = perf_counter()
         tile = render_tile(project,key)
-        pixels = resample_tile(tile,w,h,project.zoom/100)
+        nx = project.interval if project.variation and project.direction != "vertical" else 1
+        ny = project.interval if project.variation and project.direction != "horizontal" else 1
+        pixels = resample_tile(tile,w,h,project.zoom/100,(project.spacing_x*nx,project.spacing_y*ny))
         if preview is None:
             preview = p.create_image(w,h,p.RGB)
         preview.set_np_pixels(pixels,bands='RGB')
@@ -127,7 +144,11 @@ def draw(project):
         label(f"Zoom {project.zoom} % | Kachel {project.spacing_x} x {project.spacing_y} px",230,723,12)
     else:
         label("F3: Diagnose einblenden",230,712,13)
-    label('Musterentwicklung',810,105,22)
+    button('Rapport' if color_panel else 'Farben',950,75,120,36)
+    if color_panel:
+        draw_colors(project)
+        return
+    label('Muster',810,105,22)
     names = ['Rapportabstand X','Rapportabstand Y','Motivgrösse','Ansichtszoom']
     for (attr,yy,low,high),name in zip(CONTROLS,names):
         value = getattr(project,attr)
@@ -177,7 +198,6 @@ def draw_handles(project):
         p.text_size(12)
         p.text(axis.upper(), hx-(8 if axis == 'xy' else 4), hy+4)
     p.pop_style()
-    label('Rapportsteuerung (schematisch bei Randbegrenzung)',30,90,12)
 
 
 def handle_positions(project):
@@ -200,7 +220,10 @@ def update(project,attr,value):
 
 
 def click(project):
-    global active_slider, active_handle, show_handles
+    global active_slider, active_handle, show_handles, color_panel
+    if hit((950,75,120,36)):
+        color_panel = not color_panel
+        return
     if hit((20,690,190,36)):
         show_handles = not show_handles
         return
@@ -209,6 +232,9 @@ def click(project):
             if math.hypot(p.mouse_x-hx, p.mouse_y-hy) <= 16:
                 active_handle = (axis,p.mouse_x,p.mouse_y,project.spacing_x,project.spacing_y,project.zoom/100)
                 return
+    if color_panel:
+        click_colors(project)
+        return
     for attr,y,low,high in CONTROLS:
         if hit(track(y)):
             active_slider = (attr,y,low,high)
@@ -233,7 +259,9 @@ def click(project):
 
 
 def drag(project):
-    if active_handle is not None:
+    if active_channel is not None:
+        update_color(project, active_channel)
+    elif active_handle is not None:
         axis, mx, my, sx, sy, zoom = active_handle
         if "x" in axis:
             update(project,"spacing_x",max(MIN_SPACING,min(MAX_SPACING,round(sx+(p.mouse_x-mx)/zoom))))
@@ -246,6 +274,63 @@ def drag(project):
 
 
 def release():
-    global active_slider, active_handle
+    global active_slider, active_handle, active_channel
+    active_channel = None
     active_slider = None
     active_handle = None
+
+
+# KI-generiert: kompakter RGB-Einstellungsbereich mit Live-Vorschau.
+def draw_colors(project):
+    label('Farben',810,105,22)
+    for i,(attribute,name) in enumerate(COLOR_TARGETS):
+        y = 125+i*39
+        button(('> ' if attribute == color_target else '')+name,810,y,205,34)
+        p.stroke(120)
+        p.fill(*getattr(project,attribute))
+        p.rect(1025,y,45,34,4)
+    rgb = getattr(project,color_target)
+    for i,name in enumerate(('Rot','Grün','Blau')):
+        y = 300+i*48
+        label(f'{name}: {rgb[i]}',810,y,15)
+        slider((812,y+5,256,22),rgb[i],0,255)
+    button('Farbvariation: '+('Ein' if project.variation else 'Aus'),810,445)
+    label(f'Jedes {project.interval}. Motiv',810,508)
+    button('-',810,517,55,34,enabled=project.interval>2)
+    button('+',1015,517,55,34,enabled=project.interval<8)
+    label(str(project.interval),935,540)
+    for i,(direction,name) in enumerate((('horizontal','Horizontal'),('vertical','Vertikal'),('diagonal','Diagonal'))):
+        button(('> ' if project.direction == direction else '')+name,810,560+i*35,260,32)
+    button('Muster zurücksetzen',810,670)
+
+
+def update_color(project, channel):
+    rgb = list(getattr(project,color_target))
+    rgb[channel] = slider_value((812,305+channel*48,256,22),0,255)
+    project.change(color_target,tuple(rgb))
+
+
+def click_colors(project):
+    global color_target, active_channel
+    for i,(attribute,name) in enumerate(COLOR_TARGETS):
+        if hit((810,125+i*39,260,34)):
+            color_target = attribute
+            return
+    for i in range(3):
+        if hit((812,305+i*48,256,22)):
+            active_channel = i
+            update_color(project,i)
+            return
+    if hit((810,445,260,40)):
+        project.change('variation',not project.variation)
+    elif hit((810,517,55,34)):
+        project.change('interval',max(2,project.interval-1))
+    elif hit((1015,517,55,34)):
+        project.change('interval',min(8,project.interval+1))
+    elif hit((810,670,260,40)):
+        project.reset_pattern()
+    else:
+        for i,direction in enumerate(('horizontal','vertical','diagonal')):
+            if hit((810,560+i*35,260,32)):
+                project.change('direction',direction)
+                return

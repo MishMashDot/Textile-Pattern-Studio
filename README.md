@@ -1,7 +1,7 @@
-# Textile Pattern Studio v0.2.3
+# Textile Pattern Studio v0.3.0
 
 ## Start in PyCharm
-Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.2 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
+Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.2.3 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
 
 ## Bedienung
 - Projektname oben anklicken, tippen und mit Enter oder Klick ausserhalb bestätigen. Escape verwirft die Eingabe (sofern py5 Escape nicht selbst abfängt). Stern bedeutet ungespeicherte Änderungen.
@@ -35,3 +35,16 @@ Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschnei
 - Zoomregler 10–400 %, Mitte 100 %.
 - Aktionsbezogene Sicherheitsdialoge. Rasterberechnung und Reset unverändert.
 - Motivbezogene Abstände bleiben geplant.
+
+## Neu in v0.3.0
+- In der Musteransicht oben rechts zwischen Farben und Rapport wechseln. Die Vorschau bleibt sichtbar. Vier Farbfelder auswählen und RGB-Regler (0–255) ziehen. Die Füll- und Konturfarbe gelten auch in der Motivansicht.
+- Farbvariation einschalten, Intervall 2–8 und Richtung wählen. Jede n-te Spalte (horizontal), Zeile (vertikal) oder Diagonale (Spalte + Zeile) erhält die alternative Füllfarbe. Das zentrale Motiv hat Index 0; die alternative Farbe beginnt bei Index n−1. Im Konturmodus ist die alternative Füllung nicht sichtbar.
+- Muster zurücksetzen stellt auch alle Farben, Variation aus, Intervall 3 und Richtung horizontal wieder her. Motivpunkte, Name und Füllmodus bleiben erhalten. Zoom zurücksetzen ändert nur die Ansicht.
+- Die Farbkachel umfasst die vollständige Farbperiode. Ihre Rasterdimension ist auf 1600 Pixel je Achse begrenzt; bei grossen Perioden kann die Vorschau deshalb gröber erscheinen. Keine zusätzlichen Bibliotheken.
+- Der Hinweistext innerhalb der Vorschau entfällt. Anfasspunkte und F3 bleiben erhalten.
+
+## KI-Deklaration
+Der Quellcode wurde mit ChatGPT (OpenAI, GPT-6.2) auf Grundlage der bisherigen KI-unterstützten Versionen erstellt bzw. überarbeitet. Die Projektleitung definiert Anforderungen, trifft Gestaltungsentscheidungen und führt die praktische Validierung durch. Alle Python-Dateien tragen eine KI-Kennzeichnung; neue zentrale Farbcode-Abschnitte sind zusätzlich markiert. Diese Deklaration ersetzt keine allfälligen institutionellen Vorgaben zum Leistungsnachweis.
+
+## Prüfstatus v0.3.0
+Syntax und unabhängige Raster-/Logiktests durchgeführt. Grafischer Start und tatsächliche Bedienbarkeit in py5 auf dem Zielrechner bleiben offen.

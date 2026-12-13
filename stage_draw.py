@@ -1,3 +1,5 @@
+# KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
+# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 from config import CANVAS
 from ui import label,button,hit,inside
@@ -11,9 +13,9 @@ def draw(project):
     p.stroke(190)
     p.rect(x,y,w,h)
     if project.points:
-        p.stroke(85,60,130)
+        p.stroke(*project.stroke_color)
         p.stroke_weight(2)
-        if project.closed and project.filled: p.fill(190,175,220)
+        if project.closed and project.filled: p.fill(*project.fill_color)
         else: p.no_fill()
         p.begin_shape()
         for a,b in project.points: p.vertex(x+a,y+b)

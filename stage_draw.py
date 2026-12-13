@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 from config import CANVAS
 from ui import label,button,hit,inside
@@ -14,13 +14,19 @@ def draw(project):
     p.rect(x,y,w,h)
     if project.points:
         p.stroke(*project.stroke_color)
-        p.stroke_weight(2)
+        # KI-generiert: Konturdicke auch in der Motivansicht übernehmen.
+        if project.closed and project.stroke_width == 0:
+            p.no_stroke()
+        else:
+            p.stroke_weight(max(1,project.stroke_width))
         if project.closed and project.filled: p.fill(*project.fill_color)
         else: p.no_fill()
         p.begin_shape()
         for a,b in project.points: p.vertex(x+a,y+b)
         if project.closed: p.end_shape(p.CLOSE)
         else: p.end_shape()
+        p.stroke(*project.stroke_color)
+        p.stroke_weight(1)
         for a,b in project.points:
             p.fill(255)
             p.circle(x+a,y+b,9)

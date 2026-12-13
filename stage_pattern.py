@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import math
 from time import perf_counter
 import numpy as np
@@ -19,7 +19,8 @@ active_slider = None
 active_handle = None
 show_handles = True
 show_debug = False
-color_panel = False
+panel = "rapport"
+active_geometry = None
 color_target = "fill_color"
 active_channel = None
 COLOR_TARGETS = [("fill_color", "Füllung"), ("stroke_color", "Kontur"),
@@ -42,32 +43,75 @@ def motif_points(project):
     return [((a-cx)*factor, (b-cy)*factor) for a,b in pts]
 
 
+# KI-generiert (ChatGPT): Gemeinsame Periode und geometrische Transformation.
+def period_counts(project):
+    nx, ny = 1, 1
+    for enabled, interval, direction in (
+        (project.variation, project.interval, project.direction),
+        (project.rotation_variation, project.rotation_interval, project.rotation_direction)
+    ):
+        if enabled:
+            if direction != 'vertical':
+                nx = math.lcm(nx, interval)
+            if direction != 'horizontal':
+                ny = math.lcm(ny, interval)
+    if project.offset:
+        if project.offset_direction == 'horizontal':
+            ny = math.lcm(ny, 2)
+        else:
+            nx = math.lcm(nx, 2)
+    return nx, ny
+
+
+def matches(row, col, interval, direction):
+    index = col if direction == 'horizontal' else row if direction == 'vertical' else row+col
+    return index % interval == interval-1
+
+
+def rotated(points, angle):
+    # Positive Winkel drehen im Bildschirmkoordinatensystem im Uhrzeigersinn.
+    angle = math.radians(angle)
+    c, s = math.cos(angle), math.sin(angle)
+    return [(a*c-b*s, a*s+b*c) for a,b in points]
+
+
 def render_tile(project, key):
     global tile_pixels, tile_key, tile_ms
     if key == tile_key:
         return tile_pixels
     start = perf_counter()
     dx, dy = project.spacing_x, project.spacing_y
-    local = motif_points(project)
-    # KI-generiert: periodische Farbkachel. Auflösung bei grossen Perioden
-    # begrenzen, damit auch Intervall 8 keinen riesigen Bildpuffer erzeugt.
-    nx = project.interval if project.variation and project.direction != 'vertical' else 1
-    ny = project.interval if project.variation and project.direction != 'horizontal' else 1
+    nx, ny = period_counts(project)
     width, height = dx*nx, dy*ny
     resolution = min(2, 1600/max(width,height))
     image = Image.new('RGB', (max(1,round(width*resolution)), max(1,round(height*resolution))), project.background_color)
     painter = ImageDraw.Draw(image)
     rx, ry = image.width/width, image.height/height
-    hx = max(abs(a) for a,b in local)+1
-    hy = max(abs(b) for a,b in local)+1
-    for row in range(math.ceil(-hy/dy), math.floor((height+hy)/dy)+1):
-        for col in range(math.ceil(-hx/dx), math.floor((width+hx)/dx)+1):
-            points = [((a+col*dx)*rx, (b+row*dy)*ry) for a,b in local]
-            index = col if project.direction == 'horizontal' else row if project.direction == 'vertical' else col+row
-            alternate = project.variation and index % project.interval == project.interval-1
+    local = motif_points(project)
+    normal = rotated(local, project.rotation)
+    alternate = rotated(local, project.rotation+project.rotation_angle)
+    # Beide Ausrichtungen vorab berechnen. Randmotive werden mitgezeichnet,
+    # damit überlappende Formen an den periodischen Grenzen erhalten bleiben.
+    stroke = project.stroke_width*project.scale/100
+    hx = max(abs(a) for a,b in normal+alternate)+stroke+1
+    hy = max(abs(b) for a,b in normal+alternate)+stroke+1
+    # Versatz ist relativ zum Abstand; negative Indizes folgen derselben Regel.
+    ox = dx*project.offset/100 if project.offset_direction == 'horizontal' else 0
+    oy = dy*project.offset/100 if project.offset_direction == 'vertical' else 0
+    line_width = max(1,round(stroke*min(rx,ry)))
+    for row in range(math.ceil((-hy-oy)/dy), math.floor((height+hy)/dy)+1):
+        for col in range(math.ceil((-hx-ox)/dx), math.floor((width+hx)/dx)+1):
+            cx = col*dx + (row%2)*ox
+            cy = row*dy + (col%2)*oy
+            if cx+hx < 0 or cx-hx > width or cy+hy < 0 or cy-hy > height:
+                continue
+            turn = project.rotation_variation and matches(row,col,project.rotation_interval,project.rotation_direction)
+            points = [((a+cx)*rx,(b+cy)*ry) for a,b in (alternate if turn else normal)]
+            color = project.variation and matches(row,col,project.interval,project.direction)
             if project.filled:
-                painter.polygon(points, fill=project.alternate_color if alternate else project.fill_color)
-            painter.line(points+[points[0]], fill=project.stroke_color, width=max(1,round(min(rx,ry))))
+                painter.polygon(points, fill=project.alternate_color if color else project.fill_color)
+            if stroke > 0:
+                painter.line(points+[points[0]], fill=project.stroke_color, width=line_width)
     tile_pixels = image
     tile_key = key
     filtered_tiles.clear()
@@ -108,13 +152,15 @@ def draw_preview(project):
         return
     key = (tuple(project.points),project.spacing_x,project.spacing_y,project.scale,project.filled,
            project.fill_color,project.stroke_color,project.background_color,
-           project.alternate_color,project.variation,project.interval,project.direction)
+           project.alternate_color,project.variation,project.interval,project.direction,
+           project.stroke_width,project.rotation,project.rotation_variation,
+           project.rotation_angle,project.rotation_interval,project.rotation_direction,
+           project.offset,project.offset_direction)
     full_key = (key,project.zoom)
     if full_key != preview_key:
         start = perf_counter()
         tile = render_tile(project,key)
-        nx = project.interval if project.variation and project.direction != "vertical" else 1
-        ny = project.interval if project.variation and project.direction != "horizontal" else 1
+        nx, ny = period_counts(project)
         pixels = resample_tile(tile,w,h,project.zoom/100,(project.spacing_x*nx,project.spacing_y*ny))
         if preview is None:
             preview = p.create_image(w,h,p.RGB)
@@ -141,12 +187,17 @@ def draw(project):
     button("Anfasspunkte: " + ("Ein" if show_handles else "Aus"),20,690,190,36)
     if show_debug:
         label(f"FPS {p.get_frame_rate():.1f} | Vorschau {render_ms:.1f} ms | Kachel {tile_ms:.1f} ms",230,705,13)
-        label(f"Zoom {project.zoom} % | Kachel {project.spacing_x} x {project.spacing_y} px",230,723,12)
+        nx, ny = period_counts(project)
+        label(f"Zoom {project.zoom} % | Periode {project.spacing_x*nx} x {project.spacing_y*ny} px",230,723,12)
     else:
         label("F3: Diagnose einblenden",230,712,13)
-    button('Rapport' if color_panel else 'Farben',950,75,120,36)
-    if color_panel:
+    for i, (value, name) in enumerate(PANELS):
+        button(name,810+i*88,70,86,30,enabled=panel != value)
+    if panel == 'colors':
         draw_colors(project)
+        return
+    if panel == 'geometry':
+        draw_geometry(project)
         return
     label('Muster',810,105,22)
     names = ['Rapportabstand X','Rapportabstand Y','Motivgrösse','Ansichtszoom']
@@ -220,10 +271,12 @@ def update(project,attr,value):
 
 
 def click(project):
-    global active_slider, active_handle, show_handles, color_panel
-    if hit((950,75,120,36)):
-        color_panel = not color_panel
-        return
+    global active_slider, active_handle, show_handles, panel
+    for i,(value,name) in enumerate(PANELS):
+        if hit((810+i*88,70,86,30)):
+            panel = value
+            release()
+            return
     if hit((20,690,190,36)):
         show_handles = not show_handles
         return
@@ -232,8 +285,11 @@ def click(project):
             if math.hypot(p.mouse_x-hx, p.mouse_y-hy) <= 16:
                 active_handle = (axis,p.mouse_x,p.mouse_y,project.spacing_x,project.spacing_y,project.zoom/100)
                 return
-    if color_panel:
+    if panel == 'colors':
         click_colors(project)
+        return
+    if panel == 'geometry':
+        click_geometry(project)
         return
     for attr,y,low,high in CONTROLS:
         if hit(track(y)):
@@ -259,7 +315,10 @@ def click(project):
 
 
 def drag(project):
-    if active_channel is not None:
+    if active_geometry is not None:
+        attr, rect, low, high = active_geometry
+        project.change(attr, slider_value(rect,low,high))
+    elif active_channel is not None:
         update_color(project, active_channel)
     elif active_handle is not None:
         axis, mx, my, sx, sy, zoom = active_handle
@@ -274,7 +333,8 @@ def drag(project):
 
 
 def release():
-    global active_slider, active_handle, active_channel
+    global active_slider, active_handle, active_channel, active_geometry
+    active_geometry = None
     active_channel = None
     active_slider = None
     active_handle = None
@@ -284,16 +344,18 @@ def release():
 def draw_colors(project):
     label('Farben',810,105,22)
     for i,(attribute,name) in enumerate(COLOR_TARGETS):
-        y = 125+i*39
-        button(('> ' if attribute == color_target else '')+name,810,y,205,34)
+        y = 125+i*32
+        button(('> ' if attribute == color_target else '')+name,810,y,205,28)
         p.stroke(120)
         p.fill(*getattr(project,attribute))
-        p.rect(1025,y,45,34,4)
+        p.rect(1025,y,45,28,4)
     rgb = getattr(project,color_target)
     for i,name in enumerate(('Rot','Grün','Blau')):
-        y = 300+i*48
+        y = 265+i*40
         label(f'{name}: {rgb[i]}',810,y,15)
         slider((812,y+5,256,22),rgb[i],0,255)
+    label(f'Konturdicke: {project.stroke_width} px',810,390,15)
+    slider((812,395,256,22),project.stroke_width,0,10)
     button('Farbvariation: '+('Ein' if project.variation else 'Aus'),810,445)
     label(f'Jedes {project.interval}. Motiv',810,508)
     button('-',810,517,55,34,enabled=project.interval>2)
@@ -301,26 +363,30 @@ def draw_colors(project):
     label(str(project.interval),935,540)
     for i,(direction,name) in enumerate((('horizontal','Horizontal'),('vertical','Vertikal'),('diagonal','Diagonal'))):
         button(('> ' if project.direction == direction else '')+name,810,560+i*35,260,32)
-    button('Muster zurücksetzen',810,670)
+    button('Farben zurücksetzen',810,670)
 
 
 def update_color(project, channel):
     rgb = list(getattr(project,color_target))
-    rgb[channel] = slider_value((812,305+channel*48,256,22),0,255)
+    rgb[channel] = slider_value((812,270+channel*40,256,22),0,255)
     project.change(color_target,tuple(rgb))
 
 
 def click_colors(project):
-    global color_target, active_channel
+    global color_target, active_channel, active_geometry
     for i,(attribute,name) in enumerate(COLOR_TARGETS):
-        if hit((810,125+i*39,260,34)):
+        if hit((810,125+i*32,260,28)):
             color_target = attribute
             return
     for i in range(3):
-        if hit((812,305+i*48,256,22)):
+        if hit((812,270+i*40,256,22)):
             active_channel = i
             update_color(project,i)
             return
+    if hit((812,395,256,22)):
+        active_geometry = ('stroke_width',(812,395,256,22),0,10)
+        drag(project)
+        return
     if hit((810,445,260,40)):
         project.change('variation',not project.variation)
     elif hit((810,517,55,34)):
@@ -328,9 +394,68 @@ def click_colors(project):
     elif hit((1015,517,55,34)):
         project.change('interval',min(8,project.interval+1))
     elif hit((810,670,260,40)):
-        project.reset_pattern()
+        project.reset_colors()
     else:
         for i,direction in enumerate(('horizontal','vertical','diagonal')):
             if hit((810,560+i*35,260,32)):
                 project.change('direction',direction)
+                return
+
+
+# KI-generiert (ChatGPT): Bedienbereich für Ausrichtung und Versatz.
+PANELS = [('rapport','Rapport'),('colors','Farben'),('geometry','Drehung')]
+GEOMETRY_SLIDERS = [('rotation',(812,150,256,24),-180,180),
+                    ('rotation_angle',(812,310,256,24),-180,180),
+                    ('offset',(812,575,256,24),0,100)]
+
+
+def draw_geometry(project):
+    label('Ausrichtung',810,122,22)
+    label(f'Rotation: {project.rotation}°',810,145,15)
+    slider(GEOMETRY_SLIDERS[0][1],project.rotation,-180,180)
+    for i,angle in enumerate((-90,0,90,180)):
+        button(f'{angle}°',810+i*66,182,64,32)
+    button('Drehregel: '+('Ein' if project.rotation_variation else 'Aus'),810,235)
+    label(f'Zusatzwinkel: {project.rotation_angle}°',810,303,15)
+    slider(GEOMETRY_SLIDERS[1][1],project.rotation_angle,-180,180)
+    label(f'Jedes {project.rotation_interval}. Motiv',810,359,15)
+    button('-',810,370,55,32)
+    button('+',1015,370,55,32)
+    label(str(project.rotation_interval),935,393)
+    for i,(direction,name) in enumerate((('horizontal','Horizontal'),('vertical','Vertikal'),('diagonal','Diagonal'))):
+        button(('> ' if project.rotation_direction == direction else '')+name,810,412+i*35,260,32)
+    label(f'Rapportversatz: {project.offset} %',810,568,15)
+    slider(GEOMETRY_SLIDERS[2][1],project.offset,0,100)
+    for i,(direction,name) in enumerate((('horizontal','Zeilen'),('vertical','Spalten'))):
+        button(('> ' if project.offset_direction == direction else '')+name,810+i*132,610,128,36)
+    button('Muster zurücksetzen',810,670)
+
+
+def click_geometry(project):
+    global active_geometry
+    for attr,rect,low,high in GEOMETRY_SLIDERS:
+        if hit(rect):
+            active_geometry = (attr,rect,low,high)
+            drag(project)
+            return
+    for i,angle in enumerate((-90,0,90,180)):
+        if hit((810+i*66,182,64,32)):
+            project.change('rotation',angle)
+            return
+    if hit((810,235,260,40)):
+        project.change('rotation_variation',not project.rotation_variation)
+    elif hit((810,370,55,32)):
+        project.change('rotation_interval',max(2,project.rotation_interval-1))
+    elif hit((1015,370,55,32)):
+        project.change('rotation_interval',min(8,project.rotation_interval+1))
+    elif hit((810,670,260,40)):
+        project.reset_pattern()
+    else:
+        for i,direction in enumerate(('horizontal','vertical','diagonal')):
+            if hit((810,412+i*35,260,32)):
+                project.change('rotation_direction',direction)
+                return
+        for i,direction in enumerate(('horizontal','vertical')):
+            if hit((810+i*132,610,128,36)):
+                project.change('offset_direction',direction)
                 return

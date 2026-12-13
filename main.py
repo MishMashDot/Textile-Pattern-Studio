@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 from config import WIDTH, HEIGHT
 from project import Project
@@ -18,7 +18,7 @@ def settings():
 
 def setup():
     p.frame_rate(30)
-    p.window_title('Textile Pattern Studio v0.3.0')
+    p.window_title('Textile Pattern Studio v0.3.1')
 
 
 def draw():

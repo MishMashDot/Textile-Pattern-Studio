@@ -1,7 +1,7 @@
-# Textile Pattern Studio v0.3.0
+# Textile Pattern Studio v0.3.1
 
 ## Start in PyCharm
-Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.2.3 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
+Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 0.3.0 sichern. Die sieben Python-Dateien im bestehenden Projektordner ersetzen. NumPy und Pillow werden direkt verwendet. Vor dem Start im PyCharm-Terminal: python -m pip install -r requirements.txt. main.py starten (Project Default Interpreter). Keine Neuinstallation nötig, wenn py5 bereits funktioniert.
 
 ## Bedienung
 - Projektname oben anklicken, tippen und mit Enter oder Klick ausserhalb bestätigen. Escape verwirft die Eingabe (sofern py5 Escape nicht selbst abfängt). Stern bedeutet ungespeicherte Änderungen.
@@ -13,7 +13,7 @@ Bestehende funktionierende .venv weiterverwenden. Vor dem Austausch die Version 
 - Beenden über die interne Schaltfläche.
 
 ## Grenzen
-Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschneidungsprüfung. Fensterkreuz/Escape nicht gegen Datenverlust abgesichert. Bei allen Zoomstufen wird dieselbe Rapportkachel periodisch abgetastet. Sehr kleine Motive können rasterbedingt an Details verlieren; bei hoher Vergrösserung können Rasterkanten sichtbar werden. Grafischer py5-Start der Version 0.2.3 noch nicht geprüft.
+Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschneidungsprüfung. Fensterkreuz/Escape nicht gegen Datenverlust abgesichert. Bei allen Zoomstufen wird dieselbe Rapportkachel periodisch abgetastet. Sehr kleine Motive können rasterbedingt an Details verlieren; bei hoher Vergrösserung können Rasterkanten sichtbar werden. Version 0.3.0 wurde praktisch getestet; v0.3.1 benötigt einen neuen grafischen Test.
 
 ## Neu in v0.2.1
 - Zoomregler: linke Hälfte 1–100 %, rechte Hälfte 100–400 %.
@@ -46,5 +46,16 @@ Noch keine Dateispeicherung, mehrere Formen oder vollständige Selbstüberschnei
 ## KI-Deklaration
 Der Quellcode wurde mit ChatGPT (OpenAI, GPT-6.2) auf Grundlage der bisherigen KI-unterstützten Versionen erstellt bzw. überarbeitet. Die Projektleitung definiert Anforderungen, trifft Gestaltungsentscheidungen und führt die praktische Validierung durch. Alle Python-Dateien tragen eine KI-Kennzeichnung; neue zentrale Farbcode-Abschnitte sind zusätzlich markiert. Diese Deklaration ersetzt keine allfälligen institutionellen Vorgaben zum Leistungsnachweis.
 
-## Prüfstatus v0.3.0
+## Prüfstatus v0.3.1
 Syntax und unabhängige Raster-/Logiktests durchgeführt. Grafischer Start und tatsächliche Bedienbarkeit in py5 auf dem Zielrechner bleiben offen.
+
+
+## Neu in v0.3.1
+- Drei Einstellungsbereiche: Rapport, Farben und Drehung. Drehung enthält auch den Versatz.
+- Globale Rotation −180 bis +180 Grad, positive Winkel im Uhrzeigersinn. Schnellauswahl −90, 0, 90, 180 Grad.
+- Drehregel separat aktivieren: zusätzlicher Winkel, Intervall 2–8, Richtung horizontal, vertikal oder diagonal. Farb- und Drehregel sind unabhängig; Winkel werden addiert.
+- Versatz jeder zweiten Zeile (horizontal) oder Spalte (vertikal), 0–100 % des jeweiligen Rapportabstands. Indizes bleiben bei Versatz unverändert. Bei 100 % können sich Farb- und Drehfolgen gegenüber 0 % verschieben.
+- Konturdicke 0–10 px, Standard 1 px; 0 blendet die Kontur aus. Dicke skaliert mit Motivgrösse und Zoom. Im Raster können dünne Linien auf mindestens einen Rasterpixel gerundet werden. Ohne Füllung und Kontur ist das Motiv unsichtbar (Punkte bleiben in der Motivansicht bearbeitbar).
+- Farben zurücksetzen: vier Farben, Konturdicke und Farbregel; Geometrie und Zoom bleiben erhalten. Muster zurücksetzen: zusätzlich Rotation 0, Drehregel aus, Zusatzwinkel 180, Intervall 2, Richtung horizontal, Versatz 0, Zeilenversatz. Motiv, Name und Füllmodus bleiben erhalten.
+- Gemeinsame Rapportperiode aus dem kleinsten gemeinsamen Vielfachen der aktiven Regeln und gegebenenfalls der Versatzperiode 2. Die Kachel bleibt auf 1600 Pixel pro Achse begrenzt. Bei grossen kombinierten Perioden (z.B. 7 und 8 diagonal) kann die Darstellung deutlich gröber werden. Die Regel bleibt mathematisch periodisch. Die Anfasspunkte steuern weiterhin die Grundabstände, nicht die verschobenen Zentren.
+- Keine zusätzlichen Bibliotheken. Neue Codeblöcke mit KI-Kennzeichnung und deutschen Kommentaren.

@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 import py5 as p
 
 def inside(x,y,rect):

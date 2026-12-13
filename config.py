@@ -1,5 +1,5 @@
 # KI-Kennzeichnung: Quellcode KI-generiert bzw. KI-überarbeitet mit ChatGPT (OpenAI).
-# Version 0.3.0; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
+# Version 0.3.1; fachliche Vorgaben und praktische Validierung durch die Projektleitung.
 WIDTH, HEIGHT = 1100, 740
 CANVAS = (20, 70, 760, 610)
 STAGE_HOME, STAGE_DRAW, STAGE_PATTERN = 'home', 'draw', 'pattern'
